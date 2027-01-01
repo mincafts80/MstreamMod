@@ -1,0 +1,4 @@
+accessWidener v2 official
+accessible field net/minecraft/client/sounds/SoundManager soundEngine Lnet/minecraft/client/sounds/SoundEngine;
+accessible field net/minecraft/client/sounds/SoundEngine channelAccess Lnet/minecraft/client/sounds/ChannelAccess;
+accessible field net/minecraft/client/sounds/SoundEngine loaded Z

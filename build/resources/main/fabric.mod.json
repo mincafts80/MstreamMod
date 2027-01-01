@@ -1,0 +1,25 @@
+{
+	"schemaVersion": 1,
+	"id": "mstreammusic",
+	"version": "1.0.0",
+	"name": "MStream Music",
+	"description": "Plays music from your MStream server in-game",
+	"authors": [
+		"Devorak"
+	],
+	"contact": {},
+	"license": "MIT",
+	"environment": "client",
+	"accessWidener": "mstreammusic.accesswidener",
+	"entrypoints": {
+		"client": [
+			"com.example.modname.ModMain"
+		]
+	},
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~26.2",
+		"java": ">=25",
+		"fabric-api": "*"
+	}
+}
