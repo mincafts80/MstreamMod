@@ -40,6 +40,11 @@ public class MStreamConfig {
 	/** True once a connection has succeeded; controls auto-reconnect on open. */
 	public boolean configured = false;
 
+	// ListenBrainz scrobbling (only a personal user token is stored).
+	public String listenBrainzToken = "";
+	public String listenBrainzUsername = "";
+	public boolean listenBrainzEnabled = false;
+
 	public static MStreamConfig load() {
 		try {
 			if (Files.exists(CONFIG_PATH)) {
@@ -114,6 +119,13 @@ public class MStreamConfig {
 		transcodeBitrate = limit(transcodeBitrate, 16);
 		volume = Math.max(0, Math.min(100, volume));
 		recentLimit = Math.max(50, Math.min(10000, recentLimit));
+		if (listenBrainzToken == null) listenBrainzToken = "";
+		listenBrainzToken = limit(listenBrainzToken, 512).trim();
+		if (listenBrainzUsername == null) listenBrainzUsername = "";
+		listenBrainzUsername = limit(listenBrainzUsername, 128).trim();
+		if (listenBrainzToken.isEmpty()) {
+			listenBrainzEnabled = false;
+		}
 	}
 
 	private static String limit(String value, int maxLength) {

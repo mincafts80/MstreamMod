@@ -1,14 +1,11 @@
 package com.example.modname.gui;
 
 import com.example.modname.mstream.MStreamClient;
-import com.mojang.blaze3d.GpuFormat;
 import com.mojang.blaze3d.platform.NativeImage;
-import com.mojang.blaze3d.systems.GpuDevice;
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.textures.FilterMode;
-import com.mojang.blaze3d.textures.GpuTexture;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.AbstractTexture;
+import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.Identifier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -20,6 +17,8 @@ import javax.imageio.stream.MemoryCacheImageInputStream;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
@@ -255,50 +254,43 @@ public final class AlbumArtManager {
 	}
 
 	/**
-	 * A single album-art GPU texture. Sampled with linear filtering and
-	 * clamped edges so covers scale smoothly without wrapping at the border.
+	 * A single album-art GPU texture. Uses Minecraft's DynamicTexture so the
+	 * same code works across the GPU API change in 26.3 (blaze3d -> renderpearl).
+	 * The sampler is switched to linear filtering with clamped edges so covers
+	 * scale smoothly without wrapping at the border.
 	 */
-	private static final class AlbumArtTexture extends AbstractTexture {
-		private final NativeImage pixels;
-
+	private static final class AlbumArtTexture extends DynamicTexture {
 		AlbumArtTexture(NativeImage pixels) {
-			this.pixels = pixels;
-			GpuDevice device = RenderSystem.getDevice();
-			GpuTexture gpuTexture = device.createTexture(() -> "MStream album art",
-					GpuTexture.USAGE_COPY_DST | GpuTexture.USAGE_TEXTURE_BINDING,
-					GpuFormat.RGBA8_UNORM, pixels.getWidth(), pixels.getHeight(), 1, 1);
-			this.texture = gpuTexture;
-			try {
-				this.textureView = device.createTextureView(gpuTexture);
-				this.sampler = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR);
-				device.createCommandEncoder().writeToTexture(gpuTexture, pixels);
-			} catch (Throwable t) {
-				try {
-					if (this.textureView != null) {
-						this.textureView.close();
-					}
-				} catch (Throwable ignored) {
-				}
-				try {
-					gpuTexture.close();
-				} catch (Throwable ignored) {
-				}
-				this.texture = null;
-				this.textureView = null;
-				throw t instanceof RuntimeException re ? re : new RuntimeException(t);
-			}
+			super(() -> "MStream album art", pixels);
+			applySmoothSampler(this);
 		}
+	}
 
-		@Override
-		public void close() {
-			try {
-				super.close();
-			} finally {
+	private static void applySmoothSampler(DynamicTexture texture) {
+		try {
+			Class<?> filterClass = null;
+			for (String name : new String[] {
+					"com.mojang.renderpearl.api.textures.FilterMode",
+					"com.mojang.blaze3d.textures.FilterMode"
+			}) {
 				try {
-					pixels.close();
-				} catch (Throwable ignored) {
+					filterClass = Class.forName(name);
+					break;
+				} catch (ClassNotFoundException ignored) {
 				}
 			}
+			if (filterClass == null) {
+				return;
+			}
+			Object linear = filterClass.getField("LINEAR").get(null);
+			Object cache = RenderSystem.getSamplerCache();
+			Method getClamp = cache.getClass().getMethod("getClampToEdge", filterClass);
+			Object sampler = getClamp.invoke(cache, linear);
+			Field field = AbstractTexture.class.getDeclaredField("sampler");
+			field.setAccessible(true);
+			field.set(texture, sampler);
+		} catch (Throwable ignored) {
+			// Keep DynamicTexture's default sampler if the API shape is unexpected.
 		}
 	}
 }

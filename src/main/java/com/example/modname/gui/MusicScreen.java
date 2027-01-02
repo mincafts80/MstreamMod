@@ -1,5 +1,6 @@
 package com.example.modname.gui;
 
+import com.example.modname.compat.VersionCompat;
 import com.example.modname.config.MStreamConfig;
 import com.example.modname.mstream.MStreamAlbum;
 import com.example.modname.mstream.MStreamClient;
@@ -14,8 +15,6 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.Util;
-import org.lwjgl.glfw.GLFW;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -57,6 +56,7 @@ public class MusicScreen extends Screen {
 	private Button albumsButton;
 	private Button recentButton;
 	private Button webButton;
+	private Button scrobbleButton;
 	private Button searchButton;
 	private Button playPauseButton;
 	private Button stopButton;
@@ -177,7 +177,7 @@ public class MusicScreen extends Screen {
 
 		// Action buttons, evenly spread across the panel
 		int btnGap = 4;
-		int btnW = (innerW - btnGap * 3) / 4;
+		int btnW = (innerW - btnGap * 4) / 5;
 		connectButton = addRenderableWidget(Button.builder(Component.literal("Connect"), b -> connectAsync())
 				.bounds(innerX, actionY, btnW, 20).build());
 
@@ -189,6 +189,9 @@ public class MusicScreen extends Screen {
 
 		webButton = addRenderableWidget(Button.builder(Component.literal("Web UI"), b -> openWebUi())
 				.bounds(innerX + (btnW + btnGap) * 3, actionY, btnW, 20).build());
+
+		scrobbleButton = addRenderableWidget(Button.builder(Component.literal("Scrobble"), b -> openScrobble())
+				.bounds(innerX + (btnW + btnGap) * 4, actionY, btnW, 20).build());
 
 		// Search row
 		int searchBtnW = 68;
@@ -567,6 +570,13 @@ public class MusicScreen extends Screen {
 		}
 	}
 
+	private void openScrobble() {
+		if (minecraft != null) {
+			saveFields();
+			minecraft.gui.setScreen(new ListenBrainzScreen(true));
+		}
+	}
+
 	private void openSelectedStream() {
 		// Never pass the authenticated stream URL (it contains the session
 		// token) to the system browser/history; open the mStream web UI at the
@@ -587,7 +597,7 @@ public class MusicScreen extends Screen {
 				statusColor = COLOR_ERROR;
 				return;
 			}
-			Util.getPlatform().openUri(parsed);
+			VersionCompat.openUri(parsed);
 		} catch (Exception e) {
 			statusMessage = "Could not open browser: " + friendlyError(e);
 			statusColor = COLOR_ERROR;
@@ -630,6 +640,7 @@ public class MusicScreen extends Screen {
 		if (albumsButton != null) albumsButton.active = !loading && !albums.isEmpty();
 		if (recentButton != null) recentButton.active = !loading;
 		if (webButton != null) webButton.active = true;
+		if (scrobbleButton != null) scrobbleButton.active = true;
 	}
 
 	// ── Input handling ────────────────────────────────────────────────────
@@ -676,7 +687,7 @@ public class MusicScreen extends Screen {
 
 	@Override
 	public boolean keyPressed(KeyEvent event) {
-		if (event.key() == GLFW.GLFW_KEY_ENTER || event.key() == GLFW.GLFW_KEY_KP_ENTER) {
+		if (VersionCompat.isEnter(event)) {
 			if (searchField != null && searchField.isFocused()) {
 				searchAsync();
 				return true;

@@ -222,6 +222,11 @@ public final class MusicPlayer {
 		return url != null && !url.isBlank();
 	}
 
+	/** Unique id for the current/last playback request; changes on every play/stop. */
+	public static long getPlayToken() {
+		return playToken;
+	}
+
 	public static boolean isPlaying() {
 		Status s = status;
 		return s == Status.PLAYING || s == Status.PAUSED || s == Status.CONNECTING;

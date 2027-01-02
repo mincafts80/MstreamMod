@@ -1,18 +1,18 @@
 package com.example.modname;
 
+import com.example.modname.compat.VersionCompat;
 import com.example.modname.config.MStreamConfig;
 import com.example.modname.gui.MusicHud;
 import com.example.modname.gui.MusicScreen;
 import com.example.modname.gui.NowPlayingScreen;
+import com.example.modname.listenbrainz.ListenBrainzScrobbler;
 import com.example.modname.music.MusicPlayer;
-import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.resources.Identifier;
-import org.lwjgl.glfw.GLFW;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -29,6 +29,7 @@ public class ModMain implements ClientModInitializer {
 		MStreamConfig startupConfig = MStreamConfig.load();
 		MusicPlayer.setVolume(startupConfig.volume);
 		MusicPlayer.setRepeat(startupConfig.repeat);
+		ListenBrainzScrobbler.configure(startupConfig);
 
 		KeyMapping.Category category = KeyMapping.Category.register(
 				Identifier.fromNamespaceAndPath(MOD_ID, "music")
@@ -37,24 +38,24 @@ public class ModMain implements ClientModInitializer {
 		// Key binding to open the music GUI (M key)
 		keyBinding = KeyMappingHelper.registerKeyMapping(new KeyMapping(
 				"key.mstreammusic.open",
-				InputConstants.Type.KEYSYM,
-				GLFW.GLFW_KEY_M,
+				VersionCompat.keyboardType(),
+				VersionCompat.key("KEY_M"),
 				category
 		));
 
 		// Key binding to pause/resume/restart music without opening the GUI (P key)
 		playPauseBinding = KeyMappingHelper.registerKeyMapping(new KeyMapping(
 				"key.mstreammusic.play_pause",
-				InputConstants.Type.KEYSYM,
-				GLFW.GLFW_KEY_P,
+				VersionCompat.keyboardType(),
+				VersionCompat.key("KEY_P"),
 				category
 		));
 
 		// Key binding to open the Now Playing menu (art, progress, repeat) (N key)
 		nowPlayingBinding = KeyMappingHelper.registerKeyMapping(new KeyMapping(
 				"key.mstreammusic.now_playing",
-				InputConstants.Type.KEYSYM,
-				GLFW.GLFW_KEY_N,
+				VersionCompat.keyboardType(),
+				VersionCompat.key("KEY_N"),
 				category
 		));
 
@@ -66,6 +67,7 @@ public class ModMain implements ClientModInitializer {
 		// Register tick event to handle playback and key presses
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
 			MusicPlayer.tick();
+			ListenBrainzScrobbler.tick();
 
 			while (playPauseBinding.consumeClick()) {
 				// Only trigger during gameplay, not while typing in a screen/chat field.

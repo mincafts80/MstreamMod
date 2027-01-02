@@ -1,5 +1,6 @@
 package com.example.modname.gui;
 
+import com.example.modname.compat.VersionCompat;
 import com.example.modname.config.MStreamConfig;
 import com.example.modname.music.MusicPlayer;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -8,10 +9,8 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
-import org.lwjgl.glfw.GLFW;
 
 /**
  * "Now Playing" menu: shows the current track's album art, playback position
@@ -268,7 +267,7 @@ public class NowPlayingScreen extends Screen {
 
 	@Override
 	public boolean keyPressed(KeyEvent event) {
-		if (event.key() == GLFW.GLFW_KEY_R) {
+		if (VersionCompat.isKey(event, "KEY_R")) {
 			toggleRepeat();
 			return true;
 		}
@@ -306,8 +305,7 @@ public class NowPlayingScreen extends Screen {
 		Identifier artId = AlbumArtManager.textureFor(artUrl);
 		if (artId != null) {
 			graphics.fill(artX - 1, artY - 1, artX + artSize + 1, artY + artSize + 1, COLOR_BORDER);
-			graphics.blit(RenderPipelines.GUI_TEXTURED, artId, artX, artY, 0f, 0f,
-					artSize, artSize, 1, 1, 1, 1, 0xFFFFFFFF);
+			graphics.blit(artId, artX, artY, artX + artSize, artY + artSize, 0f, 1f, 0f, 1f);
 		} else {
 			graphics.fill(artX - 1, artY - 1, artX + artSize + 1, artY + artSize + 1, 0xFF404040);
 			graphics.fill(artX, artY, artX + artSize, artY + artSize, 0xFF0E0E0E);
